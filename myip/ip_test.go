@@ -24,12 +24,17 @@ func TestLookupFallsBackToNextProvider(t *testing.T) {
 	}))
 	defer ipv6.Close()
 
+	loopback := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte("127.0.0.1\n"))
+	}))
+	defer loopback.Close()
+
 	ok := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = w.Write([]byte("\"185.4.114.12\"\n"))
+		_, _ = w.Write([]byte("185.4.114.12\n"))
 	}))
 	defer ok.Close()
 
-	ip, err := lookup([]string{failing.URL, garbage.URL, ipv6.URL, ok.URL})
+	ip, err := lookup([]string{failing.URL, garbage.URL, ipv6.URL, loopback.URL, ok.URL})
 	require.NoError(t, err)
 	require.Equal(t, "185.4.114.12", ip.String())
 }
@@ -43,4 +48,18 @@ func TestLookupAllFailed(t *testing.T) {
 	_, err := lookup([]string{failing.URL, "http://127.0.0.1:1"})
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "all ip providers failed")
+}
+
+func TestProvidersLive(t *testing.T) {
+	if testing.Short() {
+		t.Skip("network test")
+	}
+
+	for _, url := range providers {
+		t.Run(url, func(t *testing.T) {
+			ip, err := lookup([]string{url})
+			require.NoError(t, err)
+			t.Log(ip)
+		})
+	}
 }

@@ -17,9 +17,11 @@ type Config struct {
 }
 
 var providers = []string{
-	"https://ipv4-internet.yandex.net/api/v0/ip",
-	"https://yandex.ru/internet/api/v0/ip",
+	"https://ip.ru.net", // RU-CENTER
+	"https://2ip.io",    // 2ip; requires a curl-like User-Agent, otherwise returns a JS challenge
 }
+
+const userAgent = "curl/8"
 
 const requestTimeout = 10 * time.Second
 
@@ -64,7 +66,13 @@ func lookup(urls []string) (netip.Addr, error) {
 }
 
 func fetch(client *http.Client, url string) (netip.Addr, error) {
-	resp, err := client.Get(url)
+	req, err := http.NewRequest(http.MethodGet, url, nil)
+	if err != nil {
+		return netip.Addr{}, err
+	}
+	req.Header.Set("User-Agent", userAgent)
+
+	resp, err := client.Do(req)
 	if err != nil {
 		return netip.Addr{}, err
 	}
@@ -79,14 +87,17 @@ func fetch(client *http.Client, url string) (netip.Addr, error) {
 		return netip.Addr{}, err
 	}
 
-	// yandex returns the address as a JSON string: "1.2.3.4"
-	ip, err := netip.ParseAddr(strings.Trim(strings.TrimSpace(string(body)), `"`))
+	ip, err := netip.ParseAddr(strings.TrimSpace(string(body)))
 	if err != nil {
 		return netip.Addr{}, err
 	}
 
 	if !ip.Is4() {
 		return netip.Addr{}, fmt.Errorf("not an ipv4 address: %s", ip)
+	}
+
+	if !ip.IsGlobalUnicast() || ip.IsPrivate() {
+		return netip.Addr{}, fmt.Errorf("not a public address: %s", ip)
 	}
 
 	return ip, nil
