@@ -17,10 +17,8 @@ type Config struct {
 }
 
 var providers = []string{
-	"https://api.ipify.org",
-	"https://checkip.amazonaws.com",
-	"https://icanhazip.com",
-	"https://ifconfig.me/ip",
+	"https://ipv4-internet.yandex.net/api/v0/ip",
+	"https://yandex.ru/internet/api/v0/ip",
 }
 
 const requestTimeout = 10 * time.Second
@@ -81,7 +79,8 @@ func fetch(client *http.Client, url string) (netip.Addr, error) {
 		return netip.Addr{}, err
 	}
 
-	ip, err := netip.ParseAddr(strings.TrimSpace(string(body)))
+	// yandex returns the address as a JSON string: "1.2.3.4"
+	ip, err := netip.ParseAddr(strings.Trim(strings.TrimSpace(string(body)), `"`))
 	if err != nil {
 		return netip.Addr{}, err
 	}

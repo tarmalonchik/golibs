@@ -25,7 +25,7 @@ func TestLookupFallsBackToNextProvider(t *testing.T) {
 	defer ipv6.Close()
 
 	ok := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = w.Write([]byte("185.4.114.12\n"))
+		_, _ = w.Write([]byte("\"185.4.114.12\"\n"))
 	}))
 	defer ok.Close()
 
