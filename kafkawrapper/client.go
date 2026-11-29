@@ -63,7 +63,10 @@ func NewClient(conf Config, logger CustomLogger) (Client, error) {
 	config.Producer.Flush.Frequency = 200 * time.Millisecond
 	config.Producer.Flush.Messages = 1
 	config.Producer.Timeout = 5 * time.Second
-	config.Producer.CompressionLevel = int(sarama.CompressionSnappy)
+	config.Producer.Compression = sarama.CompressionSnappy
+	// Checked by sarama against the uncompressed message; the broker checks the compressed batch
+	// against its own message.max.bytes (1 MiB by default).
+	config.Producer.MaxMessageBytes = 8 << 20
 
 	config.Consumer.Offsets.Initial = sarama.OffsetOldest
 	config.Consumer.MaxProcessingTime = 1 * time.Second

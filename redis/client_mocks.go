@@ -31,6 +31,9 @@ var _ Client = &ClientMock{}
 //			GetFunc: func(ctx context.Context, key string) ([]byte, error) {
 //				panic("mock out the Get method")
 //			},
+//			GetDelFunc: func(ctx context.Context, key string) ([]byte, error) {
+//				panic("mock out the GetDel method")
+//			},
 //			GetIntFunc: func(ctx context.Context, key string) (int64, error) {
 //				panic("mock out the GetInt method")
 //			},
@@ -55,6 +58,9 @@ type ClientMock struct {
 
 	// GetFunc mocks the Get method.
 	GetFunc func(ctx context.Context, key string) ([]byte, error)
+
+	// GetDelFunc mocks the GetDel method.
+	GetDelFunc func(ctx context.Context, key string) ([]byte, error)
 
 	// GetIntFunc mocks the GetInt method.
 	GetIntFunc func(ctx context.Context, key string) (int64, error)
@@ -96,6 +102,13 @@ type ClientMock struct {
 			// Key is the key argument value.
 			Key string
 		}
+		// GetDel holds details about calls to the GetDel method.
+		GetDel []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Key is the key argument value.
+			Key string
+		}
 		// GetInt holds details about calls to the GetInt method.
 		GetInt []struct {
 			// Ctx is the ctx argument value.
@@ -115,6 +128,7 @@ type ClientMock struct {
 	lockDec                sync.RWMutex
 	lockDel                sync.RWMutex
 	lockGet                sync.RWMutex
+	lockGetDel             sync.RWMutex
 	lockGetInt             sync.RWMutex
 	lockGetValuesByPattern sync.RWMutex
 }
@@ -268,6 +282,42 @@ func (mock *ClientMock) GetCalls() []struct {
 	mock.lockGet.RLock()
 	calls = mock.calls.Get
 	mock.lockGet.RUnlock()
+	return calls
+}
+
+// GetDel calls GetDelFunc.
+func (mock *ClientMock) GetDel(ctx context.Context, key string) ([]byte, error) {
+	if mock.GetDelFunc == nil {
+		panic("ClientMock.GetDelFunc: method is nil but Client.GetDel was just called")
+	}
+	callInfo := struct {
+		Ctx context.Context
+		Key string
+	}{
+		Ctx: ctx,
+		Key: key,
+	}
+	mock.lockGetDel.Lock()
+	mock.calls.GetDel = append(mock.calls.GetDel, callInfo)
+	mock.lockGetDel.Unlock()
+	return mock.GetDelFunc(ctx, key)
+}
+
+// GetDelCalls gets all the calls that were made to GetDel.
+// Check the length with:
+//
+//	len(mockedClient.GetDelCalls())
+func (mock *ClientMock) GetDelCalls() []struct {
+	Ctx context.Context
+	Key string
+} {
+	var calls []struct {
+		Ctx context.Context
+		Key string
+	}
+	mock.lockGetDel.RLock()
+	calls = mock.calls.GetDel
+	mock.lockGetDel.RUnlock()
 	return calls
 }
 

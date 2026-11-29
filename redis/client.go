@@ -16,6 +16,8 @@ import (
 type Client interface {
 	Add(ctx context.Context, key string, value []byte, expiration time.Duration) error
 	Get(ctx context.Context, key string) ([]byte, error)
+	// GetDel reads and deletes the key atomically.
+	GetDel(ctx context.Context, key string) ([]byte, error)
 	GetInt(ctx context.Context, key string) (int64, error)
 	Del(ctx context.Context, key string)
 	Dec(ctx context.Context, key string) (int64, error)
@@ -66,6 +68,19 @@ func (c *client) Get(ctx context.Context, key string) ([]byte, error) {
 	key = c.wrapKey(key)
 
 	status := c.client.Get(ctx, key)
+	if status.Err() != nil {
+		if errors.Is(status.Err(), redis.Nil) {
+			return nil, ErrKeyNotFound
+		}
+		return nil, trace.FuncNameWithError(status.Err())
+	}
+	return status.Bytes()
+}
+
+func (c *client) GetDel(ctx context.Context, key string) ([]byte, error) {
+	key = c.wrapKey(key)
+
+	status := c.client.GetDel(ctx, key)
 	if status.Err() != nil {
 		if errors.Is(status.Err(), redis.Nil) {
 			return nil, ErrKeyNotFound
