@@ -20,7 +20,15 @@ type Config struct {
 	PgConnectTimeout int `env:"POSTGRES_CONNECT_TIMEOUT" envDefault:"5"`
 	PGMaxIdleConns   int `env:"POSTGRES_MAX_IDLE_CONNS" envDefault:"10"`
 	PGMaxOpenConns   int `env:"POSTGRES_MAX_OPEN_CONNS" envDefault:"15"`
+	// DriverPq (lib/pq) or DriverPgx (pgx stdlib). Through pgbouncer in transaction mode lib/pq can send Bind
+	// to another server connection than its Parse; pgx works there when pgbouncer has max_prepared_statements.
+	PgDriver string `env:"POSTGRES_DRIVER" envDefault:"pq"`
 }
+
+const (
+	DriverPq  = "pq"
+	DriverPgx = "pgx"
+)
 
 func (c *Config) GetPGMigrationsPath() string { return c.PgMigrationsPath }
 func (c *Config) GetPGMaxIdleConns() int      { return c.PGMaxIdleConns }

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"sync"
 
+	_ "github.com/jackc/pgx/v5/stdlib" // registers the "pgx" database/sql driver
 	"github.com/lib/pq"
 )
 
@@ -23,7 +24,12 @@ func New(cfg Config) (*Postgres, error) {
 		sql.Register("instrumented-postgres", pq.Driver{})
 	})
 
-	dbSQL, err := sql.Open("instrumented-postgres", cfg.GetPGDSN())
+	driver := "instrumented-postgres"
+	if cfg.PgDriver == DriverPgx {
+		driver = "pgx"
+	}
+
+	dbSQL, err := sql.Open(driver, cfg.GetPGDSN())
 	if err != nil {
 		return nil, fmt.Errorf("failed to connect database: %w", err)
 	}
