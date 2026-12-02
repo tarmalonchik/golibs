@@ -16,8 +16,10 @@ type Config struct {
 	PgSSLMode        string        `env:"POSTGRES_SSL_MODE" envDefault:"verify-full"`
 	PgMigrationsPath string        `env:"POSTGRES_MIGRATIONSPATH" envDefault:"file:migrations"`
 	PgTimeout        time.Duration `env:"POSTGRES_TIMEOUT" envDefault:"5s"`
-	PGMaxIdleConns   int           `env:"POSTGRES_MAX_IDLE_CONNS" envDefault:"10"`
-	PGMaxOpenConns   int           `env:"POSTGRES_MAX_OPEN_CONNS" envDefault:"15"`
+	// seconds; without it a dead address from DNS round robin holds the connection for the kernel TCP timeout (~2 min)
+	PgConnectTimeout int `env:"POSTGRES_CONNECT_TIMEOUT" envDefault:"5"`
+	PGMaxIdleConns   int `env:"POSTGRES_MAX_IDLE_CONNS" envDefault:"10"`
+	PGMaxOpenConns   int `env:"POSTGRES_MAX_OPEN_CONNS" envDefault:"15"`
 }
 
 func (c *Config) GetPGMigrationsPath() string { return c.PgMigrationsPath }
@@ -40,6 +42,9 @@ func (c *Config) GetPGDSN() string {
 			c.PgDB,
 			c.PgSSLMode,
 		)
+		if c.PgConnectTimeout > 0 {
+			pgURL += fmt.Sprintf("&connect_timeout=%d", c.PgConnectTimeout)
+		}
 	}
 	return pgURL
 }
